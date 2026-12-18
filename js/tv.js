@@ -35,14 +35,25 @@ function onEventDay(ms) {
 }
 
 // Live-Daten → Status der Programmpunkte
+//   "läuft"    = gerade aktiv (frisch, egal an welchem Tag – auch zum Testen)
+//   "erledigt" = nur am Eventtag, damit alte Testdaten den Ablauf nicht abhaken
+const FRESH_MS = 12 * 3600000;
+const fresh = (ms) => !!ms && Date.now() - ms < FRESH_MS;
+
 function hints() {
   const out = {};
   if (!data) return out;
   const g = data.tv && data.tv.game;
-  if (g && onEventDay(data.tv.game_created_ms)) out.quiz = g.status === 'finished' ? 'done' : 'live';
+  if (g) {
+    const created = data.tv.game_created_ms;
+    if (g.status === 'finished') { if (onEventDay(created)) out.quiz = 'done'; }
+    else if (fresh(created) || fresh(g.started_at_ms)) out.quiz = 'live';
+  }
   const t = data.tour;
-  if (t && t.pairs && t.pairs.length && onEventDay(t.updated_at_ms)) {
-    out.bracket = compute(t, { qual: t.qual_scores, ko: t.ko_scores }).finished ? 'done' : 'live';
+  if (t && t.pairs && t.pairs.length) {
+    const finished = compute(t, { qual: t.qual_scores, ko: t.ko_scores }).finished;
+    if (finished) { if (onEventDay(t.updated_at_ms)) out.bracket = 'done'; }
+    else if (fresh(t.updated_at_ms)) out.bracket = 'live';
   }
   return out;
 }

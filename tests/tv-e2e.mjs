@@ -125,6 +125,19 @@ try {
   check(await noHScroll(mob), 'tv no horizontal scroll on phone');
   await mob.screenshot({ path: `${OUT}/tv-390.png`, fullPage: true });
 
+  // ===== Quiz läuft an einem anderen Tag (Test am Vortag) → trotzdem nur Quiz =====
+  await B.db.query(`update public.games set status = 'aborted'`);
+  const g2 = (await B.db.query(`insert into public.games (code, status, current_question, phase, duration_s, base_points, bonus_per_second, lead_in_ms, grace_ms, max_players, created_at)
+    values ('440280', 'question', 1, 1, 20, 100, 5, 3000, 750, 64, '2026-12-18T20:45:00') returning id`)).rows[0].id;
+  const pre = await B.newPage('tv-preday', { width: 1920, height: 1080 });
+  await pre.clock.install({ time: new Date('2026-12-18T20:49:00') });
+  await pre.goto(B.SITE + 'tv.html');
+  await pre.waitForFunction(() => document.getElementById('app').dataset.mode === 'quiz', null, { timeout: 15000 });
+  check(true, 'quiz running the day before the event → TV shows only the quiz');
+  await B.db.query(`update public.games set status = 'aborted', state_version = state_version + 1 where id = $1`, [g2]);
+  await pre.waitForFunction(() => document.getElementById('app').dataset.mode === 'sched', null, { timeout: 15000 });
+  check(true, 'quiz aborted → back to schedule');
+
   // ===== ?tv ohne Login → TV-Mainscreen =====
   const short = await B.newPage('tv-short', { width: 1920, height: 1080 });
   await short.goto(B.SITE + '?tv');
