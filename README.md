@@ -352,7 +352,7 @@ Beide Bereiche sind unabhängig vom Quiz, laufen aber über dieselbe Supabase-Da
 
 ### TV-Mainscreen & Tagesablauf
 
-**`tv.html`** auf dem TV/Beamer öffnen (Startseite → **MAINSCREEN**, kein Login nötig) und **VOLLBILD** drücken. Der Screen zeigt immer nur, was gerade läuft, und schaltet automatisch um:
+Auf dem TV/Beamer **`…/operation-lan-party/tv.html`** (oder kurz **`…/operation-lan-party/?tv`**) öffnen und **VOLLBILD** drücken. Der TV braucht **keinen Login** und ist unabhängig von havoc – er liest nur öffentliche Daten. Tipp: die Adresse im TV-Browser als Lesezeichen/Startseite speichern. Der Screen zeigt immer nur, was gerade läuft, und schaltet automatisch um:
 
 | Was läuft | Anzeige |
 |---|---|

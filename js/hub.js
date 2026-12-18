@@ -10,7 +10,10 @@ import { configStatus } from './supabase-client.js';
 import { h } from './utils.js';
 
 const params = new URLSearchParams(window.location.search);
-if (params.has('game')) {
+if (params.has('tv')) {
+  // TV-Mainscreen: kein Login, unabhängig vom Commander (…/operation-lan-party/?tv)
+  window.location.replace('./tv.html');
+} else if (params.has('game')) {
   window.location.replace(`./quiz.html${window.location.search}`);
 } else if (configStatus.ok && !getAccount() && !(await commanderSession())) {
   // Start der Seite = OPERATOR LOGIN

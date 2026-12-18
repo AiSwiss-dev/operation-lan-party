@@ -125,6 +125,14 @@ try {
   check(await noHScroll(mob), 'tv no horizontal scroll on phone');
   await mob.screenshot({ path: `${OUT}/tv-390.png`, fullPage: true });
 
+  // ===== ?tv ohne Login → TV-Mainscreen =====
+  const short = await B.newPage('tv-short', { width: 1920, height: 1080 });
+  await short.goto(B.SITE + '?tv');
+  await short.waitForURL(/tv\.html$/, { timeout: 10000 });
+  await short.waitForSelector('.tv-sched .sched__item');
+  check(true, '?tv opens the TV without login');
+  check(!(await short.$('.topbar__back')), 'TV has no menu link (no login needed)');
+
   // ===== Hold-Screen mit Tagesablauf =====
   console.log('HOLD');
   await B.db.exec(`update public.site_state set hold_enabled = true, released = false; update public.accounts set checked_in = false`);

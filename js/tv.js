@@ -4,7 +4,9 @@
 //  * Quiz-Rangliste der aktuellen bzw. letzten Mission
 //  * Bracket: Quali-Rangliste, Playoffs oder Champion
 //  * Game Counter: Bilanz, Form, Squad-Leaderboard (CS-Stats)
-//  Alles live (Realtime + Nachladen), kein Login nötig.
+//  Alles live (Realtime + Nachladen). Kein Login und unabhängig vom
+//  Commander: es werden nur öffentliche Daten gelesen, kein Account und
+//  keine Commander-Sitzung benutzt (auch der Hold-Screen gilt immer).
 // =====================================================================
 
 import { configStatus, rpc, watchTables } from './supabase-client.js';
