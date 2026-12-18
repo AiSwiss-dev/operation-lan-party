@@ -365,9 +365,11 @@ Am Anfang zeigt der TV den **Hold-Screen** (inklusive Tagesablauf) – auch wenn
 
 **Tagesablauf** steht in `js/questions.js` → `SCHEDULE` (Zeiten, Titel). Der Status kommt automatisch aus der Uhrzeit am Eventtag und aus den Live-Daten (Quiz beendet → erledigt, Champion steht → Turnier erledigt; dauert etwas länger, bleibt der Punkt „läuft“).
 
+**TV-Steuerung (nur Commander):** Startseite → **TV-STEUERUNG** (bzw. MISSION OPS → TV-STEUERUNG). **AUTOMATISCH** zeigt, was gerade läuft; **TAGESABLAUF / QUIZ / BRACKET / GAME COUNTER** legt die Anzeige fest, bis du wieder AUTOMATISCH wählst. Der Hold-Screen hat immer Vorrang. Automatisch erkennt der TV: laufendes Quiz, ausgelostes Bracket und ein in den letzten 90 Minuten eingetragenes Match (→ Game Counter).
+
 **Abhaken als Commander:** MISSION OPS → **TAGESABLAUF // ABHAKEN**. **✓** = erledigt, **▶ JETZT** = dieser Punkt läuft gerade (alles davor gilt als erledigt). Das hat Vorrang vor der Uhr und erscheint sofort auf TV und Hold-Screen. **ALLES AUF AUTOMATIK (UHR)** nimmt alle Haken zurück.
 
-> Neu dazugekommen? Im SQL Editor einmal den Abschnitt **12b** aus `supabase/schema.sql` ausführen (oder `schema.sql` komplett) – das legt `tv_state`, `schedule_marks` und `ops_set_schedule` an.
+> Neu dazugekommen? Im SQL Editor einmal den Abschnitt **12b** aus `supabase/schema.sql` ausführen (oder `schema.sql` komplett) – das legt `tv_state`, `schedule_marks`, `ops_set_schedule` und `ops_set_tv` an.
 
 ---
 

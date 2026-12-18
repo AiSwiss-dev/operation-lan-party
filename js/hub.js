@@ -36,7 +36,11 @@ if (params.has('tv')) {
       row.append(h('a', { class: 'hub-link hub-link--cmd', href: './commander.html' },
         h('span', { class: 'hub-link__kicker', text: 'COMMANDER' }),
         h('span', { class: 'hub-link__title', text: 'MISSION OPS' }),
-        h('span', { class: 'hub-link__text', text: 'Anwesenheit & Check-in, Accounts, Hold-Screen, Tagesablauf abhaken.' })));
+        h('span', { class: 'hub-link__text', text: 'Anwesenheit & Check-in, Accounts, Hold-Screen, Tagesablauf abhaken.' })),
+      h('a', { class: 'hub-link hub-link--cmd', href: './commander.html#tv' },
+        h('span', { class: 'hub-link__kicker', text: 'COMMANDER // TV' }),
+        h('span', { class: 'hub-link__title', text: 'TV-STEUERUNG' }),
+        h('span', { class: 'hub-link__text', text: 'Festlegen, was der Mainscreen zeigt: automatisch, Tagesablauf, Quiz, Bracket oder Game Counter.' })));
     }
   }
 }

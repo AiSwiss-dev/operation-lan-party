@@ -175,7 +175,7 @@ try {
   await roster[1].fill('RushB');
   await roster[2].fill('Ghost');
   await cmd.click('button:text("TEAM SPEICHERN")');
-  await cmd.waitForFunction(() => document.querySelector('.cnt-team-edit .field__hint:last-of-type, .cnt-team-edit p.field__hint')?.textContent.length > 0);
+  await cmd.waitForFunction(() => document.querySelector('.cnt-team-edit')?.innerText.includes('Ohne Account'), null, { timeout: 10000 }).catch(() => {});
   check((await cmd.innerText('.cnt-team-edit')).includes('Ohne Account (können keine Stats eintragen): Ghost'), 'editor warns about roster name without account');
   await cmd.fill('#cnt-map', 'Mirage');
   await cmd.fill('#cnt-us', '13');

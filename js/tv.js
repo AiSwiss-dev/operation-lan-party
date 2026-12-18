@@ -55,6 +55,13 @@ function hints() {
     if (finished) { if (onEventDay(t.updated_at_ms)) out.bracket = 'done'; }
     else if (fresh(t.updated_at_ms)) out.bracket = 'live';
   }
+  // Game Counter: ein Match in den letzten 90 Minuten eingetragen → CS2 läuft
+  // (ab 19:00 am Eventtag zählt es zum Block "Weitere CS2 Matches")
+  const last = data.counter && data.counter.matches && data.counter.matches[0];
+  if (out.bracket !== 'live' && last && Date.now() - last.at_ms < 90 * 60000) {
+    const evening = onEventDay(Date.now()) && new Date().getHours() >= 19;
+    out[evening ? 'cs2' : 'cs'] = 'live';
+  }
   return out;
 }
 
@@ -102,7 +109,8 @@ function tick() {
   if (!el.sched) return;
   const hs = hints();
   const st = scheduleStatus(now.getTime(), hs, data && data.marks);
-  setMode(focusFor(st, hs));
+  const forced = data && data.marks && data.marks.tv_mode;
+  setMode(forced && forced !== 'auto' ? forced : focusFor(st, hs));
   const sig = st.items.map((it) => it.state).join(',');
   if (sig !== schedSig) { schedSig = sig; mount(el.sched, scheduleList(st)); }
   const nextIn = st.next ? st.next.startMs - now.getTime() : 0;

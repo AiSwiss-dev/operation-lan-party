@@ -1904,6 +1904,29 @@ end $$;
 revoke all on function public.schedule_marks(), public.ops_set_schedule(text, int[], int) from public, anon, authenticated;
 grant execute on function public.schedule_marks(), public.ops_set_schedule(text, int[], int) to anon, authenticated;
 
+-- TV-Steuerung (MISSION OPS): was der TV-Mainscreen zeigt
+--   auto = automatisch (was gerade läuft), sonst fest: sched | quiz | bracket | counter
+alter table public.site_state add column if not exists tv_mode text not null default 'auto';
+
+create or replace function public.schedule_marks()
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object('done', to_jsonb(s.schedule_done), 'live', s.schedule_live, 'tv_mode', s.tv_mode)
+    from public.site_state s where s.id = 1
+$$;
+
+create or replace function public.ops_set_tv(p_token text, p_mode text)
+returns jsonb language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  perform public._require_host(p_token);
+  if p_mode is null or p_mode not in ('auto', 'sched', 'quiz', 'bracket', 'counter') then raise exception 'TV_MODE_INVALID'; end if;
+  update public.site_state set tv_mode = p_mode, updated_at = now() where id = 1;
+  return public.schedule_marks();
+end $$;
+revoke all on function public.ops_set_tv(text, text) from public, anon, authenticated;
+grant execute on function public.ops_set_tv(text, text) to anon, authenticated;
+
 
 -- =====================================================================
 -- 13. KONTROLLE – sollte 20 Fragen anzeigen

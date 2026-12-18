@@ -117,6 +117,14 @@ try {
   await ops.click('button:text("ALLES AUF AUTOMATIK (UHR)")');
   await tv.waitForFunction(() => !document.querySelector('.tv-sched .sched__item:nth-child(6)').classList.contains('is-done'), null, { timeout: 15000 });
   check(true, 'reset to automatic');
+  // TV-Steuerung: Commander legt fest, was der TV zeigt
+  await ops.click('.ops-tv__btn:has-text("QUIZ")');
+  await tv.waitForFunction(() => document.getElementById('app').dataset.mode === 'quiz', null, { timeout: 15000 });
+  check(await visible(tv) === 'quiz', 'TV control: QUIZ forces quiz view', await visible(tv));
+  await ops.screenshot({ path: `${OUT}/ops-tv-1600.png` });
+  await ops.click('.ops-tv__btn:has-text("AUTOMATISCH")');
+  await tv.waitForFunction(() => document.getElementById('app').dataset.mode !== 'quiz', null, { timeout: 15000 });
+  check(true, 'TV control: back to automatic');
 
   await tv.setViewportSize({ width: 1280, height: 720 });
   await tv.screenshot({ path: `${OUT}/tv-1280.png` });
@@ -127,6 +135,7 @@ try {
 
   // ===== Quiz läuft an einem anderen Tag (Test am Vortag) → trotzdem nur Quiz =====
   await B.db.query(`update public.games set status = 'aborted'`);
+  await B.db.exec(`update public.counter_matches set created_at = '2026-12-18T10:00:00+01:00'`);
   const g2 = (await B.db.query(`insert into public.games (code, status, current_question, phase, duration_s, base_points, bonus_per_second, lead_in_ms, grace_ms, max_players, created_at)
     values ('440280', 'question', 1, 1, 20, 100, 5, 3000, 750, 64, '2026-12-18T20:45:00') returning id`)).rows[0].id;
   const pre = await B.newPage('tv-preday', { width: 1920, height: 1080 });
@@ -137,6 +146,10 @@ try {
   await B.db.query(`update public.games set status = 'aborted', state_version = state_version + 1 where id = $1`, [g2]);
   await pre.waitForFunction(() => document.getElementById('app').dataset.mode === 'sched', null, { timeout: 15000 });
   check(true, 'quiz aborted → back to schedule');
+  await must('counter_add_match', { p_token: host, p_result: 'W', p_map: 'Dust II', p_score_us: 13, p_score_them: 6 });
+  await B.db.exec(`update public.counter_matches set created_at = '2026-12-18T20:58:00+01:00' where id = (select max(id) from public.counter_matches)`);
+  await pre.waitForFunction(() => document.getElementById('app').dataset.mode === 'counter', null, { timeout: 15000 });
+  check(true, 'match recorded → TV shows schedule + game counter');
 
   // ===== ?tv ohne Login → TV-Mainscreen =====
   const short = await B.newPage('tv-short', { width: 1920, height: 1080 });

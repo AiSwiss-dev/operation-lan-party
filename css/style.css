@@ -1725,3 +1725,11 @@ body.is-held { overflow: hidden; }
 .tv-op__state { font-family: var(--font-mono); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; color: var(--orange-hi); }
 .tv-op.is-in .tv-op__state { color: var(--hit); }
 @media (max-width: 1099px) { .tv[data-mode="sched"] { grid-template-areas: "sched" "roster"; } .tv-ops--cols { grid-template-columns: 1fr; } }
+/* TV-Steuerung (MISSION OPS) */
+.ops-tv__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.ops-tv__btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 76px; padding: 12px 14px; text-align: left; cursor: pointer; background: rgba(0, 0, 0, 0.35); color: var(--sand); border: 1px solid var(--grey-2); border-left: 4px solid var(--grey-2); border-radius: 4px; font: inherit; }
+.ops-tv__btn b { font-family: var(--font-head); font-size: 20px; letter-spacing: 0.02em; }
+.ops-tv__btn small { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+.ops-tv__btn:hover, .ops-tv__btn:focus-visible { border-color: var(--orange); }
+.ops-tv__btn.is-on { background: rgba(240, 138, 36, 0.16); border-color: var(--orange); border-left-color: var(--orange); color: var(--text); }
+.ops-tv__btn.is-on small { color: var(--orange-hi); }

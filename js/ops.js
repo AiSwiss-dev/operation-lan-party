@@ -52,6 +52,7 @@ function start() {
   el.tiles = h('div', { class: 'ops-tiles' });
   el.hold = h('div', { class: 'ops-hold' });
   el.sched = h('div', { class: 'ops-sched' });
+  el.tv = h('div', { class: 'ops-tv' });
   el.list = h('ol', { class: 'ops-list', 'aria-label': 'Operatoren' });
   el.count = h('span', { class: 'count', text: '0' });
 
@@ -94,6 +95,10 @@ function start() {
       h('h1', { class: 'title title--xl', text: 'MISSION OPS' }),
       h('p', { class: 'subtitle', text: 'ATTENDANCE // CHECK-IN // HOLD-SCREEN' }),
       el.tiles),
+    h('section', { class: 'card', id: 'tv' },
+      h('h2', { class: 'section-title', text: 'TV-STEUERUNG // MAINSCREEN' }),
+      h('p', { class: 'field__hint', text: 'Was zeigt der TV (tv.html)? AUTOMATISCH = immer das, was gerade läuft. Ein fester Bereich bleibt, bis du wieder AUTOMATISCH wählst. Der Hold-Screen hat immer Vorrang.' }),
+      el.tv),
     h('section', { class: 'card' }, h('h2', { class: 'section-title', text: 'HOLD-SCREEN' }), el.hold),
     h('section', { class: 'card' },
       h('h2', { class: 'section-title', text: 'TAGESABLAUF // ABHAKEN' }),
@@ -190,6 +195,7 @@ function render() {
     h('div', { class: 'ops-bulk' }, toggle, release));
 
   renderSchedule();
+  renderTv();
 
   // Anwesenheitsliste
   el.count.textContent = `${onSite}/${total}`;
@@ -302,5 +308,36 @@ function renderSchedule() {
     })),
     h('div', { class: 'ops-bulk' }, auto));
 }
+
+// ---------------------------------------------------------------------
+// TV-Steuerung
+// ---------------------------------------------------------------------
+const TV_MODES = [
+  ['auto', 'AUTOMATISCH', 'zeigt, was gerade läuft'],
+  ['sched', 'TAGESABLAUF', '+ aktive Operatoren'],
+  ['quiz', 'QUIZ', 'nur Quiz-Rangliste'],
+  ['bracket', 'BRACKET', '+ Tagesablauf'],
+  ['counter', 'GAME COUNTER', '+ Tagesablauf'],
+];
+
+function renderTv() {
+  const marks = st.marks;
+  if (!marks || !marks.tv_mode) {
+    mount(el.tv, h('p', { class: 'form-error', text: 'DATENBANK-UPDATE FEHLT: Abschnitt 12b aus schema.sql im Supabase SQL Editor ausführen.' }));
+    return;
+  }
+  mount(el.tv, h('div', { class: 'ops-tv__grid' }, TV_MODES.map(([key, label, sub]) => {
+    const on = marks.tv_mode === key;
+    const btn = h('button', { type: 'button', class: `ops-tv__btn${on ? ' is-on' : ''}`, 'aria-pressed': on ? 'true' : 'false' },
+      h('b', { text: label }), h('small', { text: on ? 'AKTIV // ' + sub : sub }));
+    btn.addEventListener('click', () => {
+      if (on) return;
+      act(async (t) => ({ ...st, marks: await rpc('ops_set_tv', { p_token: t, p_mode: key }) }), `TV: ${label}`);
+    });
+    return btn;
+  })));
+}
+
+if (window.location.hash === '#tv') window.addEventListener('load', () => setTimeout(() => document.getElementById('tv')?.scrollIntoView(), 300));
 
 init();
