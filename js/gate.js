@@ -142,7 +142,7 @@ function render(s) {
     h('div', { class: 'hold__scan', 'aria-hidden': 'true' }),
     h('header', { class: 'hold__hud' },
       h('span', { class: 'hold__hud-brand' }, h('span', { class: 'topbar__mark', 'aria-hidden': 'true', text: '◢◤' }), ' OPERATION LAN PARTY'),
-      h('span', { class: 'hold__hud-mid', text: 'CLASSIFIED // EYES ONLY // GRID 47°22\'N 008°32\'E' }),
+      h('span', { class: 'hold__hud-mid', text: 'CLASSIFIED // EYES ONLY // GRID 47°27\'04"N 009°09\'33"E' }),
       h('span', { class: 'hold__hud-clock', 'data-hold-clock': '' })),
     h('div', { class: 'stripes hold__stripes', 'aria-hidden': 'true' }),
     h('main', { class: 'hold__grid' },

@@ -121,7 +121,7 @@ export function progressBar(game) {
 // ---------------------------------------------------------------------
 export function coordLine(extra = '') {
   return h('p', { class: 'coords', 'aria-hidden': 'true' },
-    `GRID 47°22'N // 008°32'E${extra ? ` // ${extra}` : ''}`);
+    `GRID 47°27'04"N // 009°09'33"E${extra ? ` // ${extra}` : ''}`);
 }
 
 export function stamp(text = 'CLASSIFIED') {
