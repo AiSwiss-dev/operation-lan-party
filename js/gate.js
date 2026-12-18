@@ -19,7 +19,8 @@ import { scheduleStatus, scheduleList } from './schedule.js';
 let overlay = null;
 let wasHeld = false;
 let isCommander = false;
-let marks = null;   // Tagesablauf-Haken vom Commander
+let marks = null;
+let forced = false;  // TV: kein COMMANDER-Knopf   // Tagesablauf-Haken vom Commander
 
 function build() {
   overlay = h('div', { id: 'hold', class: 'hold', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hold-title', hidden: true });
@@ -174,7 +175,7 @@ function render(s) {
     h('footer', { class: 'hold__hud hold__hud--bottom' },
       h('span', {}, `H-HOUR ${TEXT.eventDate} ${TEXT.eventTime} // `, h('b', { 'data-hold-tminus': '' })),
       h('span', { class: 'hold__comms' }, h('span', { class: 'led led--ok', 'aria-hidden': 'true' }), 'COMMS: LIVE'),
-      cmdBtn));
+      forced ? h('span') : cmdBtn));
   startClock();
 }
 
@@ -207,10 +208,13 @@ function apply(s) {
   wasHeld = false;
 }
 
-export async function initGate() {
+// forceHold: Hold-Screen auch für den Commander zeigen (TV-Mainscreen –
+// der TV ist oft mit havoc eingeloggt, soll aber trotzdem STANDBY zeigen)
+export async function initGate({ forceHold = false } = {}) {
   if (!configStatus.ok) return;
   build();
-  isCommander = await commanderSession();
+  forced = forceHold;
+  isCommander = forceHold ? false : await commanderSession();
   const fetchState = async () => {
     const [s, m] = await Promise.all([rpc('site_status'), rpc('schedule_marks').catch(() => null)]);
     marks = m;

@@ -64,11 +64,14 @@ function build() {
   el.counter = h('div', { class: 'tv-body tv-counter' });
   app.dataset.mode = mode;
   el.counterTag = h('span', { class: 'tv-tag' });
+  el.roster = h('div', { class: 'tv-body' });
+  el.rosterTag = h('span', { class: 'tv-tag' });
   mount(app,
     panel('tv-panel--sched', `TAGESABLAUF // ${TEXT.eventDate}`, h('div', { class: 'tv-body' }, el.now, el.sched)),
     panel('tv-panel--quiz', '01 // QUIZ', el.quiz, el.quizTag),
     panel('tv-panel--bracket', '02 // 1v1 BRACKET', el.bracket, el.bracketTag),
-    panel('tv-panel--counter', '03 // GAME COUNTER', el.counter, el.counterTag));
+    panel('tv-panel--counter', '03 // GAME COUNTER', el.counter, el.counterTag),
+    panel('tv-panel--roster', 'OPERATORS // ON SITE', el.roster, el.rosterTag));
 }
 
 // ---------------------------------------------------------------------
@@ -121,7 +124,7 @@ function setMode(next) {
   if (next === mode) return;
   mode = next;
   app.dataset.mode = mode;
-  if (data && el.sched) { renderQuiz(); renderBracket(); renderCounter(); }
+  if (data && el.sched) { renderQuiz(); renderBracket(); renderCounter(); renderRoster(); }
 }
 
 // ---------------------------------------------------------------------
@@ -290,19 +293,38 @@ function renderCounter() {
 }
 
 // ---------------------------------------------------------------------
+// Aktive Operatoren (eingecheckt) – neben dem Tagesablauf
+// ---------------------------------------------------------------------
+function renderRoster() {
+  const site = data.site;
+  const ops = (site && site.operators) || [];
+  const onSite = ops.filter((o) => o.checked_in);
+  el.rosterTag.textContent = `${onSite.length} / ${ops.length}`;
+  el.rosterTag.dataset.state = ops.length && onSite.length === ops.length ? 'done' : 'live';
+  mount(el.roster, ops.length
+    ? h('ul', { class: `tv-ops${ops.length > 10 ? ' tv-ops--cols' : ''}` }, ops.map((o) => h('li', { class: `tv-op${o.checked_in ? ' is-in' : ''}` },
+        h('span', { class: 'tv-op__led', 'aria-hidden': 'true' }),
+        h('span', { class: 'tv-op__name', text: o.username }),
+        h('span', { class: 'tv-op__state', text: o.checked_in ? 'ON SITE' : 'EN ROUTE' }))))
+    : h('p', { class: 'tv-empty', text: 'NOCH KEINE OPERATOREN REGISTRIERT' }));
+}
+
+// ---------------------------------------------------------------------
 function render() {
   if (!data) return;
   renderQuiz();
   renderBracket();
   renderCounter();
+  renderRoster();
   schedSig = '';
   tick();
 }
 
 async function fetchAll() {
-  const [tv, counter, tour, marks] = await Promise.all([
-    rpc('tv_state'), rpc('counter_state'), rpc('tournament_state'), rpc('schedule_marks').catch(() => null)]);
-  return { tv, counter, tour, marks };
+  const [tv, counter, tour, marks, site] = await Promise.all([
+    rpc('tv_state'), rpc('counter_state'), rpc('tournament_state'),
+    rpc('schedule_marks').catch(() => null), rpc('site_status').catch(() => null)]);
+  return { tv, counter, tour, marks, site };
 }
 
 function init() {
@@ -317,7 +339,7 @@ function init() {
     renderConfigError(app, configStatus);
     return;
   }
-  initGate();
+  initGate({ forceHold: true });
   const sync = createSync({
     fetchState: fetchAll,
     onState: (s) => {
@@ -336,7 +358,7 @@ function init() {
     },
     onConnection: (ok) => setNetBanner(!ok),
     onLink: setLinkLed,
-    liveIntervalMs: 15000,
+    liveIntervalMs: 8000,
     fallbackIntervalMs: 4000,
   });
   watchTables(['games', 'players', 'counter_team', 'counter_matches', 'counter_stats', 'tournament', 'site_state'], {

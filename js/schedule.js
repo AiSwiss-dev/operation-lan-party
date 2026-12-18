@@ -31,7 +31,7 @@ export function scheduleStatus(now = Date.now(), hints = {}, marks = null) {
   });
   // Live-Daten ziehen vorherige Punkte mit: läuft das Turnier, ist das Quiz vorbei
   const lastActive = items.reduce((n, it) => (it.state !== 'todo' && hintsFor(it, hints) ? it.i : n), -1);
-  for (const it of items) if (it.i < lastActive && it.state === 'todo') it.state = 'done';
+  for (const it of items) if (it.i < lastActive) it.state = 'done';
   // Läuft laut Live-Daten noch ein Punkt (z. B. Turnier dauert länger),
   // starten spätere Punkte nicht nur wegen der Uhr
   const dataLive = items.filter((it) => it.key && hints[it.key] === 'live').map((it) => it.i);

@@ -34,7 +34,7 @@ try {
   check((await tv.$$('.tv-sched .sched__item')).length === 7, 'schedule shows 7 items');
   check((await states(tv)).every((s) => s === 'todo'), 'before 14:30 nothing is done/live');
   check((await tv.innerText('.tv-now')).includes('INTRO & BRIEFING'), 'next item is intro');
-  check(await visible(tv) === 'sched', 'nothing running: only the schedule', await visible(tv));
+  check(await visible(tv) === 'sched,roster', 'nothing running: schedule + active players', await visible(tv));
   await tv.screenshot({ path: `${OUT}/tv-empty-1920.png` });
 
   // ===== Daten anlegen =====
@@ -87,7 +87,7 @@ try {
   check(true, 'bracket champion appears live');
   const st2 = await states(tv);
   check(st2[3] === 'done', 'tournament item done once champion is known (before 17:00)', st2);
-  check(await visible(tv) === 'sched', 'tournament done early → only schedule', await visible(tv));
+  check(await visible(tv) === 'sched,roster', 'tournament done early → schedule + players', await visible(tv));
   await tv.screenshot({ path: `${OUT}/tv-done-1920.png` });
 
   // ===== Commander hakt den Tagesablauf in MISSION OPS ab =====
@@ -134,8 +134,16 @@ try {
   check(hs.length === 7 && hs[0] === 'live', 'hold screen shows schedule with intro live at 14:35', hs);
   check((await hold.innerText('#hold')).includes('19.12.2026'), 'hold screen shows new date');
   await hold.screenshot({ path: `${OUT}/hold-schedule-1920.png` });
+  check(!(await hold.$('#hold .hold__cmd')), 'TV hold screen has no commander button');
+  // alle einchecken → TV wechselt live zu Tagesablauf + aktiven Spielern
+  await must('ops_checkin_all', { p_token: host, p_checked: true });
+  await hold.waitForSelector('#hold', { state: 'hidden', timeout: 20000 });
+  await hold.waitForFunction(() => document.querySelectorAll('.tv-op.is-in').length === 5, null, { timeout: 20000 });
+  check(await visible(hold) === 'sched,roster', 'after unlock: schedule + active players', await visible(hold));
+  check(await fits(hold), 'schedule + players fit 1920x1080');
+  await hold.screenshot({ path: `${OUT}/tv-after-hold-1920.png` });
   await hold.setViewportSize({ width: 390, height: 844 });
-  await hold.screenshot({ path: `${OUT}/hold-schedule-390.png`, fullPage: true });
+  await hold.screenshot({ path: `${OUT}/tv-after-hold-390.png`, fullPage: true });
 
   check(B.consoleErrors.length === 0, 'no console errors', B.consoleErrors);
 } catch (e) {

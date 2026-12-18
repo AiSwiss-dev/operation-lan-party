@@ -359,9 +359,9 @@ Beide Bereiche sind unabhängig vom Quiz, laufen aber über dieselbe Supabase-Da
 | Quiz (Mission offen, noch nicht beendet) | **nur das Quiz** (Live-Rangliste, Frage x / 20) |
 | 1v1-Turnier | Tagesablauf + Bracket (Quali-Tabelle, Playoffs, Champion) |
 | CS2-Matches | Tagesablauf + Game Counter (Bilanz, Form, Squad Leaderboard) |
-| sonst (Intro, Aufbau, Abendmahl …) | nur der Tagesablauf mit **JETZT** / **NÄCHSTES** + Countdown |
+| sonst (Intro, Aufbau, Abendmahl …) | Tagesablauf mit **JETZT** / **NÄCHSTES** + Countdown und die **aktiven Operatoren** (eingecheckt = ON SITE) |
 
-Solange der Hold-Screen aktiv ist, zeigt auch der TV den Hold-Screen – inklusive Tagesablauf.
+Am Anfang zeigt der TV den **Hold-Screen** (inklusive Tagesablauf) – auch wenn der TV-Browser mit havoc eingeloggt ist. Sobald alle eingecheckt sind bzw. du freigibst, wechselt er live zum Tagesablauf mit den aktiven Operatoren.
 
 **Tagesablauf** steht in `js/questions.js` → `SCHEDULE` (Zeiten, Titel). Der Status kommt automatisch aus der Uhrzeit am Eventtag und aus den Live-Daten (Quiz beendet → erledigt, Champion steht → Turnier erledigt; dauert etwas länger, bleibt der Punkt „läuft“).
 
