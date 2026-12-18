@@ -9,6 +9,7 @@ import { createSync } from './sync.js';
 import { setNetBanner, setLinkLed, renderConfigError, coordLine, stamp } from './ui.js';
 import { checkCommander, commanderLogin, commanderLogout, getToken, clearToken } from './commander.js';
 import { TEXT } from './questions.js';
+import { scheduleStatus } from './schedule.js';
 
 const app = document.getElementById('app');
 const cmdArea = document.getElementById('cmd-area');
@@ -50,6 +51,7 @@ function start() {
 
   el.tiles = h('div', { class: 'ops-tiles' });
   el.hold = h('div', { class: 'ops-hold' });
+  el.sched = h('div', { class: 'ops-sched' });
   el.list = h('ol', { class: 'ops-list', 'aria-label': 'Operatoren' });
   el.count = h('span', { class: 'count', text: '0' });
 
@@ -94,6 +96,10 @@ function start() {
       el.tiles),
     h('section', { class: 'card' }, h('h2', { class: 'section-title', text: 'HOLD-SCREEN' }), el.hold),
     h('section', { class: 'card' },
+      h('h2', { class: 'section-title', text: 'TAGESABLAUF // ABHAKEN' }),
+      h('p', { class: 'field__hint', text: '✓ = Punkt erledigt. ▶ JETZT = dieser Punkt läuft gerade (alles davor gilt als erledigt). Ohne Haken läuft der Ablauf automatisch nach Uhrzeit. Änderungen erscheinen sofort auf TV-Mainscreen und Hold-Screen.' }),
+      el.sched),
+    h('section', { class: 'card' },
       h('h2', { class: 'section-title' }, 'OPERATORS // ANWESENHEIT ', el.count),
       h('p', { class: 'field__hint', text: 'Check-in macht nur der Commander: Operator vor Ort? → EINCHECKEN. „Online“ = in den letzten 2–3 Minuten auf der Seite.' }),
       h('div', { class: 'ops-bulk' }, checkAll, checkNone),
@@ -109,7 +115,11 @@ function start() {
     coordLine('MISSION OPS'));
 
   sync = createSync({
-    fetchState: () => rpc('ops_state', { p_token: getToken() }),
+    fetchState: async () => {
+      const [s, marks] = await Promise.all([rpc('ops_state', { p_token: getToken() }), rpc('schedule_marks').catch(() => null)]);
+      s.marks = marks;
+      return s;
+    },
     onState: (s) => { st = s; render(); },
     onError: (e) => {
       if (e.code === 'HOST_UNAUTHORIZED') { clearToken(); renderLocked(errorText(e.code)); }
@@ -178,6 +188,8 @@ function render() {
         : `Aktiv: Start-Bildschirm für alle. Niemand kann sich einloggen, dem Quiz beitreten oder Stats eintragen, bis alle ${total} Operatoren eingecheckt sind (${onSite}/${total}).` }),
     h('p', { class: 'field__hint', text: 'Gesperrt: Startseite, Login, Quiz, Game Counter und Bracket – auch serverseitig. Nur du als Commander (Account havoc) kommst durch. Wer nicht kommt: Account löschen oder MISSION JETZT FREIGEBEN.' }),
     h('div', { class: 'ops-bulk' }, toggle, release));
+
+  renderSchedule();
 
   // Anwesenheitsliste
   el.count.textContent = `${onSite}/${total}`;
@@ -254,6 +266,41 @@ function resetPassword(account) {
   document.body.append(dialog);
   dialog.showModal();
   input.focus();
+}
+
+// ---------------------------------------------------------------------
+// Tagesablauf abhaken
+// ---------------------------------------------------------------------
+function setMarks(done, live) {
+  return act(async (t) => ({ ...st, marks: await rpc('ops_set_schedule', { p_token: t, p_done: done, p_live: live }) }));
+}
+
+function renderSchedule() {
+  const marks = st.marks;
+  if (!marks) {
+    mount(el.sched, h('p', { class: 'form-error', text: 'DATENBANK-UPDATE FEHLT: Abschnitt 12b aus schema.sql im Supabase SQL Editor ausführen.' }));
+    return;
+  }
+  const done = marks.done || [];
+  const live = Number.isInteger(marks.live) ? marks.live : null;
+  const status = scheduleStatus(Date.now(), {}, marks);
+  const auto = h('button', { type: 'button', class: 'btn btn--ghost', disabled: !done.length && live === null }, 'ALLES AUF AUTOMATIK (UHR)');
+  auto.addEventListener('click', () => setMarks([], null));
+  mount(el.sched,
+    h('ol', { class: 'sched ops-sched__list' }, status.items.map((it) => {
+      const isDone = done.includes(it.i);
+      const isLive = live === it.i;
+      const tick = h('button', { type: 'button', class: `ops-check${isDone ? ' is-in' : ''}`, 'aria-pressed': isDone ? 'true' : 'false', title: 'Als erledigt abhaken' }, isDone ? '✓ ERLEDIGT' : '✓');
+      tick.addEventListener('click', () => setMarks(isDone ? done.filter((x) => x !== it.i) : [...done, it.i], isLive ? null : live));
+      const now = h('button', { type: 'button', class: `btn btn--tiny${isLive ? ' btn--primary' : ''}`, 'aria-pressed': isLive ? 'true' : 'false', title: 'Läuft gerade' }, isLive ? '▶ LÄUFT' : '▶ JETZT');
+      now.addEventListener('click', () => setMarks(done.filter((x) => x !== it.i), isLive ? null : it.i));
+      return h('li', { class: `sched__item ops-sched__item is-${it.state}` },
+        h('span', { class: 'sched__mark', 'aria-hidden': 'true', text: it.state === 'done' ? '✓' : it.state === 'live' ? '▶' : '' }),
+        h('span', { class: 'sched__time' }, it.from, h('small', { text: it.to ? `– ${it.to}` : '' })),
+        h('span', { class: 'sched__title' }, it.title, it.manual ? h('small', { class: 'ops-sched__manual', text: ' // MANUELL' }) : null),
+        h('span', { class: 'ops-sched__btns' }, tick, now));
+    })),
+    h('div', { class: 'ops-bulk' }, auto));
 }
 
 init();

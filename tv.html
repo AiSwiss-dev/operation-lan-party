@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f0f0e">
+  <meta name="color-scheme" content="dark">
+  <title>TV – Operation LAN Party</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/tv.js"></script>
+</head>
+<body class="page page--tv">
+  <header class="topbar tv-top">
+    <div class="topbar__brand">
+      <a class="topbar__back" href="./" aria-label="Zurück zum Menü">◂ MENÜ</a>
+      <span class="topbar__mark" aria-hidden="true">◢◤</span>
+      <span class="topbar__name">OPERATION LAN PARTY <span class="topbar__dim">// COMMAND SCREEN</span></span>
+    </div>
+    <div class="topbar__tools">
+      <span id="tv-date" class="topbar__dim topbar__date"></span>
+      <span id="tv-clock" class="tv-clock"></span>
+      <span id="link-led" class="led-badge" data-state="" title=""><span class="led" aria-hidden="true"></span><span class="led__label"></span></span>
+      <button id="tv-full" type="button" class="btn btn--tiny">VOLLBILD</button>
+    </div>
+  </header>
+
+  <div id="net-banner" class="net-banner" role="alert" hidden>
+    <strong>VERBINDUNG ZUM HQ VERLOREN</strong>
+    <span>RECONNECTING…</span>
+  </div>
+
+  <main id="app" class="tv" tabindex="-1">
+    <section class="card card--center">
+      <h1 class="title title--md">LADE LAGEBILD…</h1>
+      <noscript><p class="lead">Bitte JavaScript aktivieren.</p></noscript>
+    </section>
+  </main>
+</body>
+</html>

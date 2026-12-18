@@ -33,9 +33,24 @@ export const TEXT = {
   title: 'OPERATION LAN PARTY',
   subtitle: 'CS2 EINSATZPRÜFUNG',
   commander: 'havoc',
-  eventDate: '14.11.2026',
+  eventDate: '19.12.2026',
   eventTime: '14:00',
 };
+
+// Tagesablauf (Hold-Screen + TV-Mainscreen). Zeiten am Tag von eventDate.
+//   end: null   = offenes Ende (läuft bis zum nächsten Punkt bzw. Open End)
+//   from/to     = Anzeige-Text, falls er von der Uhrzeit abweicht
+//   key         = verknüpft den Punkt mit Live-Daten (quiz, bracket, cs):
+//                 "ERLEDIGT" kommt dann vom echten Ergebnis, nicht nur von der Uhr
+export const SCHEDULE = [
+  { start: '14:30', end: '14:45', title: 'INTRO & BRIEFING' },
+  { start: '14:45', end: '15:30', title: 'SETUPS AUFBAUEN' },
+  { start: '15:30', end: '16:00', title: 'LOGIN & QUIZ', key: 'quiz' },
+  { start: '16:00', end: '17:00', title: '1v1 TURNIER', key: 'bracket' },
+  { start: '17:00', end: '19:00', title: 'ERSTE CS2 MATCHES', key: 'cs' },
+  { start: '19:00', end: null, to: 'FERTIG', title: 'ABENDMAHL' },
+  { start: '20:00', end: null, from: 'CA. 20:00', to: 'OPEN END', title: 'WEITERE CS2 MATCHES & FUN GAMES', key: 'cs2' },
+];
 
 // Audiodateien im Ordner sounds/ – jeweils als .webm und .m4a vorhanden,
 // der Browser nimmt automatisch das Format, das er abspielen kann.

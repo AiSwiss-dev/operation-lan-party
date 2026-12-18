@@ -7,6 +7,7 @@
 import { startHeartbeat, getAccount } from './account.js';
 import { initGate, commanderSession } from './gate.js';
 import { configStatus } from './supabase-client.js';
+import { h } from './utils.js';
 
 const params = new URLSearchParams(window.location.search);
 if (params.has('game')) {
@@ -17,18 +18,22 @@ if (params.has('game')) {
 } else {
   startHeartbeat();
   initGate();
-  // Der Commander ist MISSION CONTROL: Quiz-Kachel führt direkt dorthin
+  // Der Commander ist MISSION CONTROL: Quiz-Kachel führt direkt dorthin.
+  // Commander-Bereiche stehen nicht im HTML, Spieler sehen sie nie.
   const acc = getAccount();
-  if (!(acc && acc.commander)) {
-    // Commander-Bereiche nur für den Commander anzeigen
-    document.querySelectorAll('.hub-tile__sub, .hub-link--cmd').forEach((el) => el.remove());
-  }
   const quiz = document.querySelector('.hub-tile__main[href="./quiz.html"]');
-  if (acc && acc.commander && quiz) {
-    quiz.setAttribute('href', './host.html');
-    quiz.querySelector('.hub-tile__text').textContent = 'Du hast das Quiz erstellt: Mission starten, Fragen steuern, Ranking zeigen.';
-    quiz.querySelector('.hub-tile__cta').textContent = 'MISSION CONTROL ÖFFNEN ▸';
-    const sub = quiz.parentElement.querySelector('.hub-tile__sub');
-    if (sub) sub.remove();
+  if (acc && acc.commander) {
+    if (quiz) {
+      quiz.setAttribute('href', './host.html');
+      quiz.querySelector('.hub-tile__text').textContent = 'Du hast das Quiz erstellt: Mission starten, Fragen steuern, Ranking zeigen.';
+      quiz.querySelector('.hub-tile__cta').textContent = 'MISSION CONTROL ÖFFNEN ▸';
+    }
+    const row = document.querySelector('.hub-row');
+    if (row) {
+      row.append(h('a', { class: 'hub-link hub-link--cmd', href: './commander.html' },
+        h('span', { class: 'hub-link__kicker', text: 'COMMANDER' }),
+        h('span', { class: 'hub-link__title', text: 'MISSION OPS' }),
+        h('span', { class: 'hub-link__text', text: 'Anwesenheit & Check-in, Accounts, Hold-Screen, Tagesablauf abhaken.' })));
+    }
   }
 }

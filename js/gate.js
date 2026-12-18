@@ -14,10 +14,12 @@ import { h, mount, storage, errorText } from './utils.js';
 import { createSync } from './sync.js';
 import { setAccount, getAccount } from './account.js';
 import { TEXT } from './questions.js';
+import { scheduleStatus, scheduleList } from './schedule.js';
 
 let overlay = null;
 let wasHeld = false;
 let isCommander = false;
+let marks = null;   // Tagesablauf-Haken vom Commander
 
 function build() {
   overlay = h('div', { id: 'hold', class: 'hold', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hold-title', hidden: true });
@@ -111,6 +113,12 @@ function startClock() {
     const tm = overlay && overlay.querySelector('[data-hold-tminus]');
     if (clock) clock.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} LCL`;
     if (tm) tm.textContent = tMinus();
+    const sched = overlay && overlay.querySelector('[data-hold-sched]');
+    if (sched) {
+      const st = scheduleStatus(Date.now(), {}, marks);
+      const sig = st.items.map((it) => it.state).join(',');
+      if (sched.dataset.sig !== sig) { sched.dataset.sig = sig; mount(sched, scheduleList(st, { compact: true })); }
+    }
   };
   tick();
   clockTimer = setInterval(tick, 1000);
@@ -129,11 +137,6 @@ function render(s) {
   const cmdBtn = h('button', { type: 'button', class: 'btn btn--tiny hold__cmd' }, 'COMMANDER');
   cmdBtn.addEventListener('click', commanderDialog);
   const segs = Math.max(1, s.total);
-  const objectives = [
-    ['01', 'QUIZ', 'CS2 EINSATZPRÜFUNG'],
-    ['02', 'BRACKET', '1v1 TACTICAL DUEL'],
-    ['03', 'GAME COUNTER', '5-MAN SQUAD // CS-STATS'],
-  ];
   mount(overlay,
     h('div', { class: 'hold__scan', 'aria-hidden': 'true' }),
     h('header', { class: 'hold__hud' },
@@ -142,14 +145,11 @@ function render(s) {
       h('span', { class: 'hold__hud-clock', 'data-hold-clock': '' })),
     h('div', { class: 'stripes hold__stripes', 'aria-hidden': 'true' }),
     h('main', { class: 'hold__grid' },
-      // Missionsziele
-      h('section', { class: 'hold__panel hold__panel--obj', 'aria-label': 'Missionsziele' },
-        h('p', { class: 'hold__panel-title', text: 'MISSION OBJECTIVES' }),
-        h('ol', { class: 'hold__obj' }, objectives.map(([no, name, sub]) => h('li', {},
-          h('span', { class: 'hold__obj-no', text: no }),
-          h('span', { class: 'hold__obj-text' }, h('b', { text: name }), h('small', { text: sub })),
-          h('span', { class: 'hold__obj-lock', text: 'LOCKED' })))),
-        h('p', { class: 'hold__panel-note', text: 'Alle Bereiche werden freigeschaltet, sobald der Commander jeden Operator eingecheckt hat.' })),
+      // Tagesablauf
+      h('section', { class: 'hold__panel hold__panel--obj', 'aria-label': 'Tagesablauf' },
+        h('p', { class: 'hold__panel-title', text: `TAGESABLAUF // ${TEXT.eventDate}` }),
+        h('div', { 'data-hold-sched': '' }),
+        h('p', { class: 'hold__panel-note', text: 'Quiz, Bracket und Game Counter werden freigeschaltet, sobald der Commander jeden Operator eingecheckt hat.' })),
       // Mitte
       h('section', { class: 'hold__core' },
         h('p', { class: 'hold__status' }, h('span', { class: 'hold__blink', 'aria-hidden': 'true' }), 'STATUS: HOLDING POSITION'),
@@ -211,7 +211,12 @@ export async function initGate() {
   if (!configStatus.ok) return;
   build();
   isCommander = await commanderSession();
-  const sync = createSync({ fetchState: () => rpc('site_status'), onState: apply, liveIntervalMs: 10000, fallbackIntervalMs: 4000 });
+  const fetchState = async () => {
+    const [s, m] = await Promise.all([rpc('site_status'), rpc('schedule_marks').catch(() => null)]);
+    marks = m;
+    return s;
+  };
+  const sync = createSync({ fetchState, onState: apply, liveIntervalMs: 10000, fallbackIntervalMs: 4000 });
   watchTables(['site_state'], { onChange: () => sync.realtimeEvent(), onLive: (live) => sync.setSubscribed(live) });
   sync.refresh();
 }

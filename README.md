@@ -1,6 +1,6 @@
 # OPERATION LAN PARTY // CS2 EINSATZPRÜFUNG
 
-Multiplayer-Quiz, Game Counter und Turnier für die **OPERATION LAN PARTY** am **14.11.2026, 14:00 Uhr**. Commander-Account: **havoc**.
+Multiplayer-Quiz, Game Counter und Turnier für die **OPERATION LAN PARTY** am **19.12.2026, 14:00 Uhr**. Commander-Account: **havoc**.
 
 Start der Seite ist der **OPERATOR LOGIN**. Danach bietet die Startseite drei Bereiche: **01 QUIZ**, **02 BRACKET** (1v1-Turnier) und **03 GAME COUNTER** (Team-Bilanz + CS-Stats eures 5er-Teams) – siehe [Game Counter & Bracket](#game-counter--bracket). Dazu kommen ein **Operator-Login** für alle Bereiche und **MISSION OPS** (Anwesenheit, Hold-Screen) für den Commander – siehe [Login, Mission Ops & Hold-Screen](#login-mission-ops--hold-screen).
 
@@ -86,6 +86,9 @@ Beispiel: 15 Sekunden übrig → 100 + 15 × 5 = **175 Punkte**. Da eine Antwort
 | `login.html` + `js/login.js`, `js/account.js` | Operator-Login, Registrierung, Profil |
 | `commander.html` + `js/ops.js` | MISSION OPS: Anwesenheit/Check-in, Accounts, Hold-Screen |
 | `js/gate.js` | Hold-Screen (STANDBY bis alle eingecheckt sind) |
+| `tv.html` + `js/tv.js` | TV-Mainscreen (zeigt nur, was gerade läuft) |
+| `js/schedule.js` | Tagesablauf: Status ERLEDIGT / LÄUFT / NÄCHSTES |
+| `js/bracket-logic.js` | Bracket-Berechnung (für Bracket und TV) |
 | `js/stats.js` | CS-Stats: Leaderboard, Match-Scoreboard, Eingabe |
 | `css/style.css` | Komplettes Design (Farben ganz oben) |
 | `js/player.js` | Logik der Spieler-Seite |
@@ -346,6 +349,25 @@ Beide Bereiche sind unabhängig vom Quiz, laufen aber über dieselbe Supabase-Da
 * **MISSION JETZT FREIGEBEN** gibt sofort frei (z. B. wenn jemand nicht kommt – oder dessen Account löschen).
 * MISSION CONTROL und MISSION OPS bleiben für den Commander erreichbar; die Login-Seite ist für Spieler gesperrt.
 * Hinweis: Der Hold-Screen ist eine Sperre der Oberfläche für die Party, keine Datensperre.
+
+### TV-Mainscreen & Tagesablauf
+
+**`tv.html`** auf dem TV/Beamer öffnen (Startseite → **MAINSCREEN**, kein Login nötig) und **VOLLBILD** drücken. Der Screen zeigt immer nur, was gerade läuft, und schaltet automatisch um:
+
+| Was läuft | Anzeige |
+|---|---|
+| Quiz (Mission offen, noch nicht beendet) | **nur das Quiz** (Live-Rangliste, Frage x / 20) |
+| 1v1-Turnier | Tagesablauf + Bracket (Quali-Tabelle, Playoffs, Champion) |
+| CS2-Matches | Tagesablauf + Game Counter (Bilanz, Form, Squad Leaderboard) |
+| sonst (Intro, Aufbau, Abendmahl …) | nur der Tagesablauf mit **JETZT** / **NÄCHSTES** + Countdown |
+
+Solange der Hold-Screen aktiv ist, zeigt auch der TV den Hold-Screen – inklusive Tagesablauf.
+
+**Tagesablauf** steht in `js/questions.js` → `SCHEDULE` (Zeiten, Titel). Der Status kommt automatisch aus der Uhrzeit am Eventtag und aus den Live-Daten (Quiz beendet → erledigt, Champion steht → Turnier erledigt; dauert etwas länger, bleibt der Punkt „läuft“).
+
+**Abhaken als Commander:** MISSION OPS → **TAGESABLAUF // ABHAKEN**. **✓** = erledigt, **▶ JETZT** = dieser Punkt läuft gerade (alles davor gilt als erledigt). Das hat Vorrang vor der Uhr und erscheint sofort auf TV und Hold-Screen. **ALLES AUF AUTOMATIK (UHR)** nimmt alle Haken zurück.
+
+> Neu dazugekommen? Im SQL Editor einmal den Abschnitt **12b** aus `supabase/schema.sql` ausführen (oder `schema.sql` komplett) – das legt `tv_state`, `schedule_marks` und `ops_set_schedule` an.
 
 ---
 

@@ -1847,6 +1847,65 @@ end $$;
 
 
 -- =====================================================================
+-- 12b. TV-MAINSCREEN (tv.html) – Quiz-Rangliste der letzten Mission
+--      Nur lesend und öffentlich: Callsign + Punkte, wie auf MISSION
+--      CONTROL. Keine Fragen, keine Antworten, keine Tokens.
+-- =====================================================================
+create or replace function public.tv_state()
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  with g as (
+    select id from public.games where status <> 'aborted' order by created_at desc limit 1
+  )
+  select jsonb_build_object(
+    'game', (select public._game_json(x) from public.games x where x.id = (select id from g)),
+    'players', coalesce((
+      select jsonb_agg(jsonb_build_object('callsign', p.callsign, 'score', p.score, 'time_ms', p.correct_time_ms)
+                       order by p.score desc, p.correct_time_ms asc, p.joined_at asc)
+        from public.players p where p.game_id = (select id from g)), '[]'::jsonb),
+    'game_created_ms', (select public._ms(x.created_at) from public.games x where x.id = (select id from g)),
+    'finished_games', (select count(*) from public.games where status = 'finished'),
+    'server_now_ms', public._ms(clock_timestamp())
+  )
+$$;
+revoke all on function public.tv_state() from public, anon, authenticated;
+grant execute on function public.tv_state() to anon, authenticated;
+
+-- Tagesablauf manuell abhaken (MISSION OPS): hat Vorrang vor der Uhr
+--   schedule_done = Nummern (0 = erster Punkt) der abgehakten Punkte
+--   schedule_live = Punkt, der gerade läuft (null = automatisch nach Uhr)
+alter table public.site_state add column if not exists schedule_done int[] not null default '{}'::int[];
+alter table public.site_state add column if not exists schedule_live int;
+
+create or replace function public.schedule_marks()
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object('done', to_jsonb(s.schedule_done), 'live', s.schedule_live)
+    from public.site_state s where s.id = 1
+$$;
+
+create or replace function public.ops_set_schedule(p_token text, p_done int[], p_live int)
+returns jsonb language plpgsql volatile security definer set search_path = ''
+as $$
+declare v int;
+begin
+  perform public._require_host(p_token);
+  if p_done is null or cardinality(p_done) > 50 then raise exception 'SCHEDULE_INVALID'; end if;
+  foreach v in array p_done loop
+    if v is null or v < 0 or v > 49 then raise exception 'SCHEDULE_INVALID'; end if;
+  end loop;
+  if p_live is not null and (p_live < 0 or p_live > 49) then raise exception 'SCHEDULE_INVALID'; end if;
+  update public.site_state
+     set schedule_done = (select coalesce(array_agg(distinct x order by x), '{}'::int[]) from unnest(p_done) x where x is distinct from p_live),
+         schedule_live = p_live, updated_at = now()
+   where id = 1;
+  return public.schedule_marks();
+end $$;
+revoke all on function public.schedule_marks(), public.ops_set_schedule(text, int[], int) from public, anon, authenticated;
+grant execute on function public.schedule_marks(), public.ops_set_schedule(text, int[], int) to anon, authenticated;
+
+
+-- =====================================================================
 -- 13. KONTROLLE – sollte 20 Fragen anzeigen
 -- =====================================================================
 
